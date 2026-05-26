@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CELPIP Writing Study Tool</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #ffffff; --bg2: #f5f4f0; --bg3: #eeede9;
+    --text: #1a1a18; --text2: #5a5a56; --text3: #9a9994;
+    --border: rgba(0,0,0,0.12); --border2: rgba(0,0,0,0.22);
+    --radius: 8px; --radius-lg: 12px;
+    --purple50: #EEEDFE; --purple600: #534AB7; --purple800: #3C3489;
+    --blue50: #E6F1FB; --blue600: #185FA5; --blue800: #0C447C;
+    --teal50: #E1F5EE; --teal600: #0F6E56; --teal800: #085041;
+    --coral50: #FAECE7; --coral600: #993C1D; --coral800: #712B13;
+    --amber50: #FAEEDA; --amber600: #854F0B; --amber800: #633806;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1c1c1a; --bg2: #252522; --bg3: #2e2e2b;
+      --text: #e8e6df; --text2: #a0a09a; --text3: #606059;
+      --border: rgba(255,255,255,0.1); --border2: rgba(255,255,255,0.2);
+      --purple50: #26215C; --purple600: #AFA9EC; --purple800: #CECBF6;
+      --blue50: #042C53; --blue600: #85B7EB; --blue800: #B5D4F4;
+      --teal50: #04342C; --teal600: #5DCAA5; --teal800: #9FE1CB;
+      --coral50: #4A1B0C; --coral600: #F0997B; --coral800: #F5C4B3;
+      --amber50: #412402; --amber600: #EF9F27; --amber800: #FAC775;
+    }
+  }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg3); color: var(--text); min-height: 100vh; }
+  .container { max-width: 760px; margin: 0 auto; padding: 24px 16px 48px; }
+  .app-header { text-align: center; margin-bottom: 28px; }
+  .app-title { font-size: 22px; font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .app-sub { font-size: 13px; color: var(--text2); }
+  .nav { display: flex; gap: 6px; margin-bottom: 24px; flex-wrap: wrap; background: var(--bg2); padding: 6px; border-radius: var(--radius-lg); border: 0.5px solid var(--border); }
+  .nav-btn { flex: 1; min-width: 120px; padding: 8px 12px; border-radius: var(--radius); border: none; background: transparent; color: var(--text2); cursor: pointer; font-size: 13px; font-weight: 500; transition: all .15s; text-align: center; }
+  .nav-btn.active { background: var(--bg); color: var(--text); border: 0.5px solid var(--border2); }
+  .screen { display: none; } .screen.active { display: block; }
+  .task-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+  .task-tab { padding: 7px 18px; border-radius: var(--radius); border: 0.5px solid var(--border); background: transparent; color: var(--text2); cursor: pointer; font-size: 13px; font-weight: 500; transition: all .15s; }
+  .task-tab.active { background: var(--bg2); color: var(--text); border-color: var(--border2); }
+  .card { background: var(--bg); border-radius: var(--radius-lg); border: 0.5px solid var(--border); overflow: hidden; margin-bottom: 12px; }
+  .card-head { padding: 11px 18px; font-size: 13px; font-weight: 500; color: var(--text); border-bottom: 0.5px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+  .card-body { padding: 16px 18px; }
+  .map-root { display: flex; flex-direction: column; align-items: center; }
+  .root-node { padding: 10px 28px; border-radius: 24px; font-size: 14px; font-weight: 600; background: var(--bg2); border: 0.5px solid var(--border2); color: var(--text); }
+  .conn-v { width: 1px; height: 20px; background: var(--border2); }
+  .topic-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .topic-node { padding: 8px 12px; border-radius: var(--radius); border: 0.5px solid var(--border); background: var(--bg2); color: var(--text2); cursor: pointer; font-size: 12px; font-weight: 500; text-align: center; transition: all .15s; min-width: 110px; }
+  .topic-node:hover { border-color: var(--border2); color: var(--text); }
+  .topic-node.sel-t1 { background: var(--purple50); border-color: var(--purple600); color: var(--purple800); }
+  .topic-node.sel-t2 { background: var(--blue50); border-color: var(--blue600); color: var(--blue800); }
+  .block-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .block-node { padding: 8px 14px; border-radius: var(--radius); border: 0.5px solid var(--border); background: var(--bg); color: var(--text2); cursor: pointer; font-size: 12px; text-align: center; transition: all .15s; min-width: 100px; }
+  .block-node:hover { border-color: var(--border2); color: var(--text); }
+  .block-node.sel-t1 { background: var(--coral50); border-color: var(--coral600); color: var(--coral800); font-weight: 500; }
+  .block-node.sel-t2 { background: var(--blue50); border-color: var(--blue600); color: var(--blue800); font-weight: 500; }
+  .phrase-label { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 4px; margin-top: 12px; }
+  .phrase-text { font-size: 13px; color: var(--text); line-height: 1.75; font-style: italic; }
+  .tip-box { margin-top: 14px; padding: 10px 14px; background: var(--bg2); border-left: 3px solid var(--border2); font-size: 12px; color: var(--text2); line-height: 1.6; }
+  .ph { padding: 32px; text-align: center; font-size: 13px; color: var(--text3); }
+  .gen-label { font-size: 12px; color: var(--text2); margin-bottom: 5px; display: block; }
+  .gen-input { width: 100%; padding: 9px 12px; border-radius: var(--radius); border: 0.5px solid var(--border2); background: var(--bg2); color: var(--text); font-size: 13px; font-family: inherit; resize: vertical; min-height: 60px; outline: none; transition: border-color .15s; }
+  .gen-input:focus { border-color: var(--blue600); }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+  .big-btn { display: block; width: 100%; margin-top: 14px; padding: 11px 20px; border-radius: var(--radius); border: 0.5px solid var(--border2); background: var(--bg2); color: var(--text); cursor: pointer; font-size: 13px; font-weight: 500; transition: all .15s; }
+  .big-btn:hover { background: var(--bg3); }
+  .big-btn:disabled { opacity: .4; cursor: not-allowed; }
+  .copy-btn { padding: 4px 12px; border-radius: var(--radius); border: 0.5px solid var(--border); background: transparent; color: var(--text2); cursor: pointer; font-size: 11px; }
+  .result-text { padding: 16px 18px; font-size: 13px; color: var(--text); line-height: 1.85; white-space: pre-wrap; }
+  .loading { display: flex; gap: 5px; align-items: center; padding: 20px 18px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text3); animation: blink 1.2s infinite; }
+  .dot:nth-child(2) { animation-delay: .2s; } .dot:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { 0%,100%{opacity:.2} 50%{opacity:1} }
+  .prog-bar { height: 4px; background: var(--bg3); border-radius: 2px; margin-bottom: 16px; overflow: hidden; }
+  .prog-fill { height: 100%; background: var(--teal600); border-radius: 2px; transition: width .3s; }
+  .quiz-sent { font-size: 13px; color: var(--text); line-height: 2; margin-bottom: 14px; }
+  .blank { display: inline-block; min-width: 110px; border-bottom: 1.5px solid var(--border2); cursor: pointer; color: var(--text3); font-style: italic; padding: 0 4px; font-size: 13px; transition: all .2s; }
+  .blank:hover { border-color: var(--blue600); }
+  .blank.filled { color: var(--teal600); font-style: normal; border-color: var(--teal600); }
+  .reveal-btn { padding: 7px 16px; border-radius: var(--radius); border: 0.5px solid var(--border); background: transparent; color: var(--text2); cursor: pointer; font-size: 12px; }
+  .next-btn { padding: 7px 16px; border-radius: var(--radius); border: 0.5px solid var(--border2); background: var(--bg2); color: var(--text); cursor: pointer; font-size: 12px; font-weight: 500; }
+  .ans-box { margin-top: 12px; padding: 12px 14px; background: var(--bg2); border-radius: var(--radius); font-size: 12px; color: var(--text2); line-height: 1.7; display: none; }
+  .quiz-done { text-align: center; padding: 40px 20px; }
+  .quiz-done-title { font-size: 20px; font-weight: 600; margin-bottom: 8px; }
+  .ex-tabs { display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .ex-tab { padding: 6px 14px; border-radius: var(--radius); border: 0.5px solid var(--border); background: transparent; color: var(--text2); cursor: pointer; font-size: 12px; transition: all .15s; }
+  .ex-tab.active { background: var(--bg2); color: var(--text); border-color: var(--border2); }
+  .badge { padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 500; background: var(--teal50); color: var(--teal800); }
+  .ex-text { padding: 16px 18px; font-size: 13px; color: var(--text); line-height: 1.9; white-space: pre-wrap; }
+  .anno-btn { padding: 6px 14px; border-radius: var(--radius); border: 0.5px solid var(--border); background: transparent; color: var(--text2); cursor: pointer; font-size: 12px; }
+  .anno-box { display: none; background: var(--bg2); border-radius: var(--radius); padding: 14px 16px; margin-top: 10px; }
+  .anno-row { display: flex; gap: 10px; margin-bottom: 8px; font-size: 12px; line-height: 1.6; }
+  .anno-tag { min-width: 90px; font-weight: 600; color: var(--text2); flex-shrink: 0; }
+  .anno-val { color: var(--text); }
+  .check-item { display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; border-radius: var(--radius); border: 0.5px solid var(--border); cursor: pointer; transition: all .15s; margin-bottom: 8px; background: var(--bg); }
+  .check-item:hover { border-color: var(--border2); }
+  .check-item.done { background: var(--teal50); border-color: var(--teal600); }
+  .check-box { width: 20px; height: 20px; border-radius: 4px; border: 0.5px solid var(--border2); display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; font-size: 13px; color: var(--teal600); }
+  .check-label { font-size: 13px; color: var(--text); font-weight: 500; }
+  .check-sub { font-size: 11px; color: var(--text2); margin-top: 3px; }
+  .score-bar { margin-top: 16px; padding: 14px 18px; border-radius: var(--radius-lg); background: var(--bg2); border: 0.5px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .score-num { font-size: 24px; font-weight: 600; color: var(--text); }
+  .score-label { font-size: 12px; color: var(--text2); }
+  .reset-btn { padding: 7px 16px; border-radius: var(--radius); border: 0.5px solid var(--border); background: transparent; color: var(--text2); cursor: pointer; font-size: 12px; }
+  .api-notice { font-size: 11px; color: var(--text3); margin-top: 8px; line-height: 1.5; }
+  .api-key-row { display: flex; gap: 8px; margin-bottom: 14px; align-items: center; }
+  .api-key-input { flex: 1; padding: 8px 12px; border-radius: var(--radius); border: 0.5px solid var(--border2); background: var(--bg2); color: var(--text); font-size: 12px; font-family: monospace; outline: none; }
+  @media (max-width: 520px) { .row2 { grid-template-columns: 1fr; } .nav-btn { font-size: 12px; padding: 7px 8px; } }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="app-header">
+    <div class="app-title">CELPIP Writing Study Tool</div>
+    <div class="app-sub">Modelos nível 9 · Gerador de texto · Treino · Exemplos · Checklist</div>
+  </div>
+
+  <div class="nav">
+    <button class="nav-btn active" onclick="goTo('map',this)">Mapa mental</button>
+    <button class="nav-btn" onclick="goTo('gen',this)">Gerador</button>
+    <button class="nav-btn" onclick="goTo('quiz',this)">Treino</button>
+    <button class="nav-btn" onclick="goTo('ex',this)">Exemplos</button>
+    <button class="nav-btn" onclick="goTo('check',this)">Checklist</button>
+  </div>
+
+  <!-- MAP -->
+  <div class="screen active" id="screen-map">
+    <div class="task-tabs">
+      <button class="task-tab active" onclick="switchMapTask(1,this)">Task 1 — carta formal</button>
+      <button class="task-tab" onclick="switchMapTask(2,this)">Task 2 — opinion essay</button>
+    </div>
+    <div class="map-root" id="map-area" style="gap:0"></div>
+    <div class="card" id="map-detail" style="margin-top:14px"><div class="ph">Clique em um bloco para ver as frases modelo</div></div>
+  </div>
+
+  <!-- GENERATOR -->
+  <div class="screen" id="screen-gen">
+    <div class="task-tabs">
+      <button class="task-tab active" onclick="switchGenTask(1,this)">Task 1 — carta formal</button>
+      <button class="task-tab" onclick="switchGenTask(2,this)">Task 2 — opinion essay</button>
+    </div>
+    <div class="card"><div class="card-body">
+      <div class="api-key-row">
+        <input class="api-key-input" id="api-key" type="password" placeholder="Cole sua chave da API Anthropic aqui (sk-ant-...)">
+        <button class="reveal-btn" onclick="toggleKey()">Mostrar</button>
+      </div>
+      <p class="api-notice">Obtenha sua chave gratuita em console.anthropic.com &rarr; API Keys. A chave fica salva apenas nesta sessão.</p>
+      <div id="gen-fields-1" style="margin-top:14px">
+        <label class="gen-label">Qual é o problema / assunto da carta?</label>
+        <textarea class="gen-input" id="g1-topic" placeholder="Ex: barulho excessivo do apartamento acima, desde a semana passada"></textarea>
+        <div class="row2">
+          <div><label class="gen-label" style="margin-top:10px">Você é (papel)</label>
+          <textarea class="gen-input" id="g1-role" placeholder="Ex: inquilino há 2 anos" style="min-height:44px"></textarea></div>
+          <div><label class="gen-label" style="margin-top:10px">O que você pede?</label>
+          <textarea class="gen-input" id="g1-request" placeholder="Ex: medidas para reduzir o barulho" style="min-height:44px"></textarea></div>
+        </div>
+      </div>
+      <div id="gen-fields-2" style="display:none;margin-top:14px">
+        <label class="gen-label">Qual é o tema da survey?</label>
+        <textarea class="gen-input" id="g2-topic" placeholder="Ex: permitir pets em apartamentos da cidade"></textarea>
+        <div class="row2">
+          <div><label class="gen-label" style="margin-top:10px">Sua posição</label>
+          <textarea class="gen-input" id="g2-pos" placeholder="Ex: sou a favor" style="min-height:44px"></textarea></div>
+          <div><label class="gen-label" style="margin-top:10px">Contexto pessoal</label>
+          <textarea class="gen-input" id="g2-pers" placeholder="Ex: tenho um cachorro, moro em apto" style="min-height:44px"></textarea></div>
+        </div>
+      </div>
+      <button class="big-btn" id="gen-btn" onclick="generateText()">Gerar texto modelo nível 9</button>
+    </div></div>
+    <div id="gen-result"></div>
+  </div>
+
+  <!-- QUIZ -->
+  <div class="screen" id="screen-quiz">
+    <div class="task-tabs">
+      <button class="task-tab active" onclick="switchQuizTask(1,this)">Task 1</button>
+      <button class="task-tab" onclick="switchQuizTask(2,this)">Task 2</button>
+    </div>
+    <div class="prog-bar"><div class="prog-fill" id="quiz-prog" style="width:0%"></div></div>
+    <div id="quiz-area"></div>
+  </div>
+
+  <!-- EXAMPLES -->
+  <div class="screen" id="screen-ex">
+    <div class="task-tabs">
+      <button class="task-tab active" onclick="switchExTask(1,this)">Task 1</button>
+      <button class="task-tab" onclick="switchExTask(2,this)">Task 2</button>
+    </div>
+    <div class="ex-tabs" id="ex-tabs"></div>
+    <div id="ex-area"></div>
+  </div>
+
+  <!-- CHECKLIST -->
+  <div class="screen" id="screen-check">
+    <div class="task-tabs">
+      <button class="task-tab active" onclick="switchCheckTask(1,this)">Task 1</button>
+      <button class="task-tab" onclick="switchCheckTask(2,this)">Task 2</button>
+    </div>
+    <div id="check-area"></div>
+    <div class="score-bar">
+      <div><div class="score-num" id="check-score">0/0</div><div class="score-label">itens revisados</div></div>
+      <button class="reset-btn" onclick="resetCheck()">Reiniciar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const MAP_DATA = {
+  1:{root:"Task 1 — carta formal",
+    topics:[{id:"t1a",l:"Reclamação",s:"item, barulho, serviço"},{id:"t1b",l:"Solicitação",s:"reparo, reembolso"},{id:"t1c",l:"Convite / informação",s:"evento, agradecimento"}],
+    blocks:[
+      {id:"b1a",l:"1 — Abertura",h:"Bloco 1 — Abertura",ps:[
+        {lb:"Frase modelo",tx:"Dear Sir or Madam,\nI am writing to [express my concern / request / inform you] regarding [TEMA], which occurred on [DATA] at [LOCAL]."},
+        {lb:"Adaptações por tema",tx:"Reclamação → express my concern regarding…\nSolicitação → formally request…\nConvite → share an exciting opportunity…"},
+        {lb:"Dica",tx:"Nunca comece com 'I want to'. Use 'I am writing to' — soa mais formal e vale mais pontos."}
+      ]},
+      {id:"b1b",l:"2 — Contexto",h:"Bloco 2 — Contexto e relação",ps:[
+        {lb:"Frase modelo",tx:"As a [member / customer / tenant] for [X years / since DATE], I have always appreciated your services; however, this recent experience has left me quite disappointed."},
+        {lb:"Adaptações por tema",tx:"Apartamento → As a tenant of unit [X] for [X] years…\nGinásio → As a member since [ANO]…\nLoja → As a loyal customer for [X] years…"},
+        {lb:"Dica",tx:"Mencionar o histórico positivo antes de reclamar cria equilíbrio — isso separa o nível 8 do 10."}
+      ]},
+      {id:"b1c",l:"3 — Problema",h:"Bloco 3 — Problema específico",ps:[
+        {lb:"Frase modelo",tx:"On [DATA], I [DESCREVA O PROBLEMA COM DETALHE]. Despite my attempts to address the issue with your staff, the matter was not resolved satisfactorily."},
+        {lb:"Adaptações por tema",tx:"Barulho → the noise from unit [X] has been occurring every evening since [DATA], making it impossible to sleep.\nItem → I received [PRODUTO] in damaged condition, which did not match the description."},
+        {lb:"Dica",tx:"Seja específico: data, local, o que aconteceu. 'Bad service' não vale pontos. 'I was charged twice for the same session' sim."}
+      ]},
+      {id:"b1d",l:"4 — Concessão + pedido",h:"Bloco 4 — Concessão e pedido claro",ps:[
+        {lb:"Frase modelo",tx:"I understand that situations like this can occasionally arise; nevertheless, I believe this matter deserves prompt attention. Therefore, I kindly request that you [AÇÃO ESPECÍFICA] within a reasonable timeframe."},
+        {lb:"Adaptações por tema",tx:"Reembolso → provide a full / partial refund\nReparo → arrange for a repair or replacement\nDesculpas → issue a formal written apology"},
+        {lb:"Dica",tx:"'I understand... nevertheless' é a fórmula de ouro. Mostra maturidade e eleva a nota. Não pule essa parte."}
+      ]},
+      {id:"b1e",l:"5 — Fechamento",h:"Bloco 5 — Fechamento profissional",ps:[
+        {lb:"Frase modelo",tx:"I would appreciate a response at your earliest convenience. Please feel free to contact me at [EMAIL / PHONE] should you require any further information.\n\nThank you for your time and consideration.\nSincerely,\n[NOME]"},
+        {lb:"Dica",tx:"Use apenas um bloco de fechamento. 'Looking forward' + 'Thank you' separados ficam repetitivos. Unifique em um parágrafo só."}
+      ]}
+    ]
+  },
+  2:{root:"Task 2 — opinion essay",
+    topics:[{id:"t2a",l:"Mudança / cidade",s:"morar, trabalhar, estudar"},{id:"t2b",l:"Espaços públicos",s:"parques, transporte"},{id:"t2c",l:"Tecnologia / família",s:"celular, crianças"}],
+    blocks:[
+      {id:"b2a",l:"1 — Introdução",h:"Bloco 1 — Introdução com concessão",ps:[
+        {lb:"Frase modelo",tx:"Although [RECONHEÇA O LADO OPOSTO], I firmly believe that [SUA POSIÇÃO]. In my view, the benefits of this outweigh any potential drawbacks."},
+        {lb:"Adaptações por tema",tx:"Mudança → Although relocating can be challenging, I firmly believe moving to [CIDADE] brings significant benefits.\nParques → Although picnics can be noisy, I firmly believe allowing them benefits the whole community."},
+        {lb:"Dica",tx:"A concessão ('Although...') logo na abertura mostra pensamento crítico — o que os avaliadores procuram para dar nota 9+."}
+      ]},
+      {id:"b2b",l:"2 — Argumento 1",h:"Bloco 2 — Argumento social / geral",ps:[
+        {lb:"Frase modelo",tx:"To begin with, [ARGUMENTO GERAL]. For instance, [EXEMPLO CONCRETO]. This is particularly important because [IMPACTO]. Without [X], many people would [CONSEQUÊNCIA NEGATIVA], ultimately affecting the well-being of the entire community."},
+        {lb:"Adaptações por tema",tx:"Mudança → cities with strong job markets attract professionals, leading to economic growth.\nParques → outdoor spaces encourage physical activity, reducing childhood obesity rates."},
+        {lb:"Dica",tx:"Argumento 1 deve ser social e amplo. Evite falar de si mesma aqui — isso fica no argumento 2."}
+      ]},
+      {id:"b2c",l:"3 — Argumento 2",h:"Bloco 3 — Argumento pessoal / prático",ps:[
+        {lb:"Frase modelo",tx:"Furthermore, [ARGUMENTO PRÁTICO]. In my own experience, [ANEDOTA PESSOAL]. This shows that [CONECTE AO PONTO PRINCIPAL]. When people have the opportunity to [X], they tend to [RESULTADO POSITIVO], contributing to a healthier and more connected society."},
+        {lb:"Adaptações por tema",tx:"Família → weekend picnics have been one of the few moments when my children put down their phones and engage with nature.\nTrabalho → after relocating, I noticed a significant improvement in my work-life balance."},
+        {lb:"Dica",tx:"A anedota pessoal é valorizada no CELPIP. Uma história plausível sobre você ou sua família funciona muito bem."}
+      ]},
+      {id:"b2d",l:"4 — Conclusão",h:"Bloco 4 — Conclusão com proposta",ps:[
+        {lb:"Frase modelo",tx:"In conclusion, while I acknowledge that [CONTRA-ARGUMENTO BREVE], I strongly believe that [REAFIRME A TESE]. It is essential that [AUTORIDADE / COMUNIDADE] take steps to ensure that [RESULTADO DESEJADO], as this would greatly benefit [FAMÍLIAS / COMUNIDADE]."},
+        {lb:"Adaptações por tema",tx:"Parques → city managers should designate specific areas and time slots for family picnics.\nMudança → local governments should invest in relocation support programs."},
+        {lb:"Dica",tx:"A conclusão forte não repete — ela propõe. 'It is essential that [autoridade] take steps to...' eleva do 8 para o 10."}
+      ]}
+    ]
+  }
+};
+
+const QUIZ_DATA = {
+  1:[
+    {s:"___ Sir or Madam, I am writing to express ___ concern regarding the noise.",b:["Dear","my"],h:["Saudação formal padrão","Pronome possessivo"],e:"'Dear Sir or Madam' é a abertura formal padrão. 'my concern' — use possessivo da primeira pessoa."},
+    {s:"As a tenant for two years, I have always ___ the quality of your services; ___, this experience has left me disappointed.",b:["appreciated","however"],h:["Verbo: histórico positivo","Conector de contraste"],e:"'appreciated' mostra relação positiva anterior. 'however' é o conector de contraste mais natural aqui."},
+    {s:"I understand that situations like this can occasionally ___; ___, I believe this matter deserves prompt attention.",b:["arise","nevertheless"],h:["Verbo: acontecer/surgir","Conector de concessão formal"],e:"'arise' = surgir/acontecer. 'nevertheless' é mais formal que 'however' e muito valorizado no CELPIP."},
+    {s:"I kindly ___ that you provide a full refund within a ___ timeframe.",b:["request","reasonable"],h:["Verbo formal de pedido","Adjetivo: prazo razoável"],e:"'request' é o verbo formal correto. 'reasonable timeframe' é a expressão padrão para pedir prazo sem ser agressivo."},
+    {s:"Please feel free to ___ me at [email] should you ___ any further information.",b:["contact","require"],h:["Verbo: entrar em contato","Verbo formal: precisar"],e:"'contact me' é a fórmula de fechamento padrão. 'require' é mais formal que 'need'."}
+  ],
+  2:[
+    {s:"___ family picnics can be noisy, I ___ believe that allowing them in public parks is beneficial.",b:["Although","firmly"],h:["Conector de concessão","Advérbio de convicção"],e:"'Although' abre a concessão logo na primeira frase — estratégia de nota 9+. 'firmly' reforça a posição com confiança."},
+    {s:"To begin ___, outdoor spaces encourage physical activity, ___ rates of childhood obesity.",b:["with","reducing"],h:["Completa a expressão","Particípio: consequência"],e:"'To begin with' é o conector mais elegante para o primeiro argumento. 'reducing' conecta causa e consequência."},
+    {s:"This is ___ important because without access to parks, many families would ___ opportunities to connect.",b:["particularly","lose"],h:["Advérbio intensificador","Verbo: perder"],e:"'particularly important' intensifica o argumento. 'lose opportunities' é mais natural que 'miss chances' nesse contexto."},
+    {s:"In my own ___, weekend picnics have been one of the few moments when my children engage ___ nature.",b:["experience","with"],h:["Substantivo: experiência pessoal","Preposição correta com 'engage'"],e:"'In my own experience' abre a anedota pessoal. 'engage with' — a preposição correta é 'with', não 'in' nem 'to'."},
+    {s:"It is ___ that city managers take ___ to ensure that public parks remain accessible to all families.",b:["essential","steps"],h:["Adjetivo: necessidade urgente","Substantivo: medidas"],e:"'It is essential that' é a fórmula de conclusão de nível 9+. 'take steps' é a colocação natural para propor ação."}
+  ]
+};
+
+const EXAMPLES = [
+  {task:1,theme:"Barulho no apartamento",text:`Dear Sir or Madam,
+
+I am writing to express my concern regarding the excessive noise coming from the unit above mine, which has been occurring every evening since last Monday. As a tenant of this building for three years, I have always appreciated the peaceful environment and the quality of the management services; however, this recent situation has significantly affected my daily routine.
+
+On the evenings of March 10th and 11th, the noise began at approximately 9 PM and continued well past midnight, making it impossible for me to sleep or work from home. I attempted to speak with the neighbour directly, but unfortunately received no response.
+
+I understand that situations like this can occasionally arise in shared living spaces; nevertheless, I believe this matter deserves prompt attention. Therefore, I kindly request that the building management address this issue with the tenant in question and, if necessary, issue a formal warning within a reasonable timeframe.
+
+I would appreciate a response at your earliest convenience. Please feel free to contact me at [email] should you require any further information.
+
+Thank you for your time and consideration.
+Sincerely,
+Isla Cardoso`,anno:[
+    {t:"Abertura",v:"'I am writing to express my concern' — formal e direto."},
+    {t:"Contexto",v:"'three years... always appreciated' — histórico positivo antes de reclamar."},
+    {t:"Problema",v:"Datas específicas + horário + impacto concreto ('impossible to sleep')."},
+    {t:"Concessão",v:"'I understand... nevertheless' — a fórmula de ouro do nível 9."},
+    {t:"Pedido",v:"Ação específica + prazo ('within a reasonable timeframe')."}
+  ]},
+  {task:1,theme:"Serviço errado na academia",text:`Dear Sir or Madam,
+
+I am writing to formally request a partial refund regarding an incorrect service I received at your gym on March 15th. As a member for over a year, I have consistently enjoyed the facilities and services offered; however, yesterday's experience was deeply disappointing.
+
+On that occasion, I had booked a full-body massage session following my workout. Despite my booking confirmation, I was provided with a facial massage instead. When I attempted to contact the reception staff to resolve the issue, no one was available to assist me, leaving me without the service I had paid for.
+
+I understand that scheduling errors can sometimes occur; nevertheless, I feel that a matter of this nature — particularly involving a paid, pre-booked service — warrants immediate attention. I would therefore kindly request a partial refund or a complimentary session of my original booking.
+
+I look forward to hearing from you and trust that this matter will be handled promptly. Please do not hesitate to contact me at [email] for any further details.
+
+Thank you for your time.
+Sincerely,
+Isla Cardoso`,anno:[
+    {t:"Abertura",v:"'formally request' — tom assertivo e profissional."},
+    {t:"Contexto",v:"'over a year... consistently enjoyed' — cria credibilidade antes da queixa."},
+    {t:"Problema",v:"Contraste claro entre o que foi reservado e o que foi entregue."},
+    {t:"Concessão",v:"Reconhece o erro humano antes de fazer o pedido — equilíbrio de tom."},
+    {t:"Pedido",v:"Duas opções de resolução — flexível mas específico."}
+  ]},
+  {task:2,theme:"Pets em apartamentos",text:`Although keeping pets in apartment buildings can present challenges such as noise and allergies for other residents, I firmly believe that allowing pets should be a right available to all tenants. In my view, the benefits of this policy far outweigh any potential drawbacks.
+
+To begin with, pets play a significant role in the mental and emotional well-being of their owners. Research consistently shows that individuals who own pets experience lower levels of stress and anxiety, and are less likely to suffer from depression. Without the option to keep a pet in their home, many people — particularly those living alone or far from family — would lose an important source of companionship and daily comfort, which ultimately affects their overall quality of life.
+
+Furthermore, responsible pet ownership can be managed effectively through clear building regulations. In my own experience, I have lived in buildings where pet policies included designated walking areas and noise guidelines, and the environment remained respectful and comfortable for all residents. This demonstrates that when proper rules are in place, the presence of pets does not need to negatively impact the community.
+
+In conclusion, while I acknowledge that some residents may have valid concerns about allergies or disturbances, I strongly believe that a blanket prohibition on pets is both unnecessary and unfair. It is essential that building managers and city authorities develop clear, reasonable pet-friendly policies that protect the rights of all tenants while ensuring a harmonious living environment for everyone.`,anno:[
+    {t:"Abertura",v:"Concessão real ('noise and allergies') + tese firme com 'far outweigh'."},
+    {t:"Arg. 1",v:"Argumento social com referência a pesquisa + consequência negativa sem acesso."},
+    {t:"Arg. 2",v:"Anedota pessoal + exemplo concreto de política funcionando."},
+    {t:"Conclusão",v:"Reconhece o contra-argumento + proposta de ação para autoridade."}
+  ]},
+  {task:2,theme:"Mudança para outra cidade",text:`Although relocating to a new city can be daunting — particularly when leaving behind familiar surroundings, friends, and family — I firmly believe that moving to a city with better professional opportunities is a decision that brings long-term benefits. In my view, the advantages of such a move outweigh the initial difficulties of adjustment.
+
+To begin with, access to a stronger job market significantly improves an individual's financial stability and career prospects. Cities with diverse industries and growing economies offer opportunities that smaller towns simply cannot match. Without the willingness to relocate, many talented professionals would find themselves limited to positions that do not reflect their qualifications or ambitions, ultimately leading to career stagnation and reduced earning potential.
+
+Furthermore, living in a new city broadens one's cultural perspective and social network in ways that are difficult to replicate elsewhere. In my own experience, moving to a larger city allowed me to meet people from different backgrounds, develop new professional connections, and discover opportunities I had not previously considered. This personal growth not only benefited my career but also enriched my life in ways I had not anticipated.
+
+In conclusion, while I acknowledge that relocating requires courage and comes with a period of uncertainty, I strongly believe that the long-term gains far outweigh the short-term discomfort. It is essential that individuals approach such decisions with an open mind, and that employers and governments support relocation through fair incentive programs, ensuring that talent and opportunity can meet wherever they are needed most.`,anno:[
+    {t:"Abertura",v:"Concessão detalhada ('daunting... leaving behind') + tese clara com 'long-term benefits'."},
+    {t:"Arg. 1",v:"Foco em estabilidade financeira + consequência negativa sem mobilidade."},
+    {t:"Arg. 2",v:"Crescimento cultural + anedota pessoal credível e específica."},
+    {t:"Conclusão",v:"Proposta dupla: indivíduo + governo — mostra visão ampla."}
+  ]}
+];
+
+const CHECKLIST = {
+  1:[
+    {l:"Abertura formal usada",s:"'Dear Sir or Madam' + 'I am writing to...'"},
+    {l:"Histórico positivo mencionado",s:"Antes de reclamar, mostrei que sou cliente/inquilino de longa data"},
+    {l:"Problema datado e específico",s:"Mencionei data, local e o que exatamente aconteceu"},
+    {l:"Concessão incluída",s:"Usei 'I understand... nevertheless' ou equivalente"},
+    {l:"Pedido claro e concreto",s:"Pedi algo específico (reembolso, reparo, resposta)"},
+    {l:"Prazo mencionado",s:"Incluí 'within a reasonable timeframe' ou similar"},
+    {l:"Fechamento profissional",s:"Ofereci contato e agradeci em um único parágrafo"},
+    {l:"Tom equilibrado do início ao fim",s:"Assertivo sem ser agressivo, educado sem ser passivo"}
+  ],
+  2:[
+    {l:"Concessão na abertura",s:"Comecei com 'Although...' reconhecendo o lado oposto"},
+    {l:"Tese clara na introdução",s:"Minha posição está explícita logo no primeiro parágrafo"},
+    {l:"Argumento 1 é social/geral",s:"Foquei em impacto na comunidade, não em mim mesma"},
+    {l:"Exemplo concreto no arg. 1",s:"Usei um dado, estatística ou situação específica"},
+    {l:"Anedota pessoal no arg. 2",s:"Contei uma experiência própria ou da minha família"},
+    {l:"Argumento 2 conecta ao ponto principal",s:"'This shows that...' ou equivalente"},
+    {l:"Conclusão vai além da repetição",s:"Propus uma ação ou medida — não só repeti a tese"},
+    {l:"Conectores variados usados",s:"'To begin with', 'Furthermore', 'In conclusion' — sem repetir"}
+  ]
+};
+
+let mapTask=1,genTask=1,quizTask=1,quizIdx=0,checkTask=1,exTask=1;
+let checkState={1:[],2:[]};
+
+function goTo(id,btn){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('screen-'+id).classList.add('active');
+  btn.classList.add('active');
+}
+
+function switchMapTask(n,btn){
+  mapTask=n;
+  btn.parentNode.querySelectorAll('.task-tab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderMap();
+  document.getElementById('map-detail').innerHTML='<div class="ph">Clique em um bloco para ver as frases modelo</div>';
+}
+
+function renderMap(){
+  const d=MAP_DATA[mapTask];
+  let h=`<div class="root-node">${d.root}</div><div class="conn-v"></div><div class="topic-row">`;
+  d.topics.forEach(t=>{h+=`<div class="topic-node" id="${t.id}">${t.l}<div style="font-size:11px;font-weight:400;opacity:.6;margin-top:2px">${t.s}</div></div>`;});
+  h+=`</div><div class="conn-v"></div><div class="block-row">`;
+  d.blocks.forEach(b=>{h+=`<div class="block-node" id="${b.id}" onclick="selectBlock('${b.id}')">${b.l}</div>`;});
+  h+=`</div>`;
+  document.getElementById('map-area').innerHTML=h;
+}
+
+function selectBlock(id){
+  const bc=mapTask===1?'sel-t1':'sel-t2';
+  document.querySelectorAll('.block-node').forEach(n=>{n.classList.remove('sel-t1','sel-t2');});
+  document.getElementById(id).classList.add(bc);
+  const block=MAP_DATA[mapTask].blocks.find(b=>b.id===id);
+  let h=`<div class="card-head">${block.h}</div><div class="card-body">`;
+  block.ps.forEach(p=>{
+    if(p.lb==='Dica'){h+=`<div class="tip-box"><strong>Dica +pontos — </strong>${p.tx}</div>`;}
+    else{h+=`<div class="phrase-label">${p.lb}</div><div class="phrase-text">${p.tx.replace(/\n/g,'<br>')}</div>`;}
+  });
+  h+=`</div>`;
+  document.getElementById('map-detail').innerHTML=h;
+}
+
+function toggleKey(){
+  const inp=document.getElementById('api-key');
+  inp.type=inp.type==='password'?'text':'password';
+}
+
+function switchGenTask(n,btn){
+  genTask=n;
+  btn.parentNode.querySelectorAll('.task-tab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('gen-fields-1').style.display=n===1?'block':'none';
+  document.getElementById('gen-fields-2').style.display=n===2?'block':'none';
+  document.getElementById('gen-result').innerHTML='';
+}
+
+async function generateText(){
+  const key=document.getElementById('api-key').value.trim();
+  if(!key){alert('Cole sua chave da API Anthropic no campo acima para usar o gerador.');return;}
+  const btn=document.getElementById('gen-btn');
+  btn.disabled=true;
+  document.getElementById('gen-result').innerHTML=`<div class="card"><div class="card-head">Gerando texto...</div><div class="loading"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div>`;
+  let prompt='';
+  if(genTask===1){
+    const topic=document.getElementById('g1-topic').value||'barulho excessivo no apartamento';
+    const role=document.getElementById('g1-role').value||'inquilino';
+    const req=document.getElementById('g1-request').value||'medidas para resolver o problema';
+    prompt=`Write a formal complaint/request letter for the CELPIP Writing Task 1 at level 9 quality. Topic: "${topic}". Writer's role: "${role}". Request: "${req}". Structure: 1) Formal opening 'I am writing to', 2) Positive history before complaint, 3) Specific problem with date/details, 4) Concession 'I understand... nevertheless' + specific request, 5) Professional closing. Write only the letter in English, no explanations.`;
+  } else {
+    const topic=document.getElementById('g2-topic').value||'permitir pets em apartamentos';
+    const pos=document.getElementById('g2-pos').value||'sou a favor';
+    const pers=document.getElementById('g2-pers').value||'tenho experiência pessoal com o tema';
+    prompt=`Write a CELPIP Writing Task 2 opinion essay at level 9 quality. Topic: "${topic}". Position: "${pos}". Personal context: "${pers}". Structure: 1) Introduction with 'Although' concession + clear thesis, 2) First argument (social/general) 'To begin with' + concrete example + consequence, 3) Second argument (personal) 'Furthermore' + personal anecdote, 4) Conclusion 'In conclusion' + acknowledgment + 'It is essential that' proposal. Write only the essay in English, no explanations.`;
+  }
+  try {
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages:[{role:'user',content:prompt}]})
+    });
+    const data=await res.json();
+    if(data.error){throw new Error(data.error.message);}
+    const text=data.content?.map(c=>c.text||'').join('')||'Erro ao gerar texto.';
+    document.getElementById('gen-result').innerHTML=`<div class="card"><div class="card-head">Texto modelo nível 9 <button class="copy-btn" onclick="copyText()">Copiar texto</button></div><div class="result-text" id="gen-out">${text}</div></div>`;
+  } catch(e){
+    document.getElementById('gen-result').innerHTML=`<div class="card"><div class="card-body" style="color:#A32D2D;font-size:13px;">Erro: ${e.message}. Verifique se a chave está correta.</div></div>`;
+  }
+  btn.disabled=false;
+}
+
+function copyText(){
+  const t=document.getElementById('gen-out');
+  if(t)navigator.clipboard.writeText(t.innerText).then(()=>{alert('Texto copiado!');});
+}
+
+function switchQuizTask(n,btn){
+  quizTask=n;quizIdx=0;
+  btn.parentNode.querySelectorAll('.task-tab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderQuiz();
+}
+
+function renderQuiz(){
+  const qs=QUIZ_DATA[quizTask];
+  document.getElementById('quiz-prog').style.width=Math.round((quizIdx/qs.length)*100)+'%';
+  if(quizIdx>=qs.length){
+    document.getElementById('quiz-area').innerHTML=`<div class="card"><div class="quiz-done"><div class="quiz-done-title">Treino completo!</div><p style="font-size:13px;color:var(--text2);margin-bottom:20px">Você completou todas as ${qs.length} frases da Task ${quizTask}.</p><button class="next-btn" onclick="quizIdx=0;renderQuiz()">Recomeçar</button></div></div>`;
+    return;
+  }
+  const q=qs[quizIdx];
+  const parts=q.s.split('___');
+  let sentHtml='';
+  parts.forEach((p,i)=>{sentHtml+=p;if(i<q.b.length){sentHtml+=`<span class="blank" id="bl-${i}" title="${q.h[i]}" onclick="fillBlank(${i})">${q.h[i]}</span>`;}});
+  document.getElementById('quiz-area').innerHTML=`<div class="card"><div class="card-head"><span>Questão ${quizIdx+1} de ${qs.length}</span><span style="font-size:11px;color:var(--text3)">Clique na lacuna para ver a dica</span></div><div class="card-body"><div class="quiz-sent">${sentHtml}</div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px"><button class="reveal-btn" onclick="revealAnswer()">Revelar resposta</button><button class="next-btn" onclick="quizIdx++;renderQuiz()">Próxima →</button></div><div class="ans-box" id="ans-box"><strong>Respostas:</strong> ${q.b.join(' / ')}<br><br>${q.e}</div></div></div>`;
+}
+
+function fillBlank(i){
+  const q=QUIZ_DATA[quizTask][quizIdx];
+  const el=document.getElementById('bl-'+i);
+  if(el){el.textContent=q.b[i];el.classList.add('filled');}
+}
+
+function revealAnswer(){
+  const q=QUIZ_DATA[quizTask][quizIdx];
+  q.b.forEach((_,i)=>fillBlank(i));
+  const box=document.getElementById('ans-box');
+  if(box)box.style.display='block';
+}
+
+function switchExTask(n,btn){
+  exTask=n;
+  btn.parentNode.querySelectorAll('.task-tab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderExTabs();
+}
+
+function renderExTabs(){
+  const filtered=EXAMPLES.filter(e=>e.task===exTask);
+  let h='';
+  filtered.forEach((e,i)=>{h+=`<button class="ex-tab${i===0?' active':''}" onclick="showEx(${i},this)">${e.theme}</button>`;});
+  document.getElementById('ex-tabs').innerHTML=h;
+  showEx(0,null);
+}
+
+function showEx(i,btn){
+  const filtered=EXAMPLES.filter(e=>e.task===exTask);
+  if(btn){document.querySelectorAll('.ex-tab').forEach(b=>b.classList.remove('active'));btn.classList.add('active');}
+  const e=filtered[i];
+  document.getElementById('ex-area').innerHTML=`<div class="card"><div class="card-head"><span>${e.theme}</span><span class="badge">Nível 9</span></div><div class="ex-text">${e.text}</div><div style="padding:0 18px 16px"><button class="anno-btn" onclick="toggleAnno(this)">Ver análise do texto</button><div class="anno-box">${e.anno.map(a=>`<div class="anno-row"><span class="anno-tag">${a.t}</span><span class="anno-val">${a.v}</span></div>`).join('')}</div></div></div>`;
+}
+
+function toggleAnno(btn){
+  const box=btn.nextElementSibling;
+  const open=box.style.display==='block';
+  box.style.display=open?'none':'block';
+  btn.textContent=open?'Ver análise do texto':'Ocultar análise';
+}
+
+function switchCheckTask(n,btn){
+  checkTask=n;
+  btn.parentNode.querySelectorAll('.task-tab').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderCheck();
+}
+
+function renderCheck(){
+  const items=CHECKLIST[checkTask];
+  if(!checkState[checkTask].length)checkState[checkTask]=new Array(items.length).fill(false);
+  let h='';
+  items.forEach((item,i)=>{
+    const done=checkState[checkTask][i];
+    h+=`<div class="check-item${done?' done':''}" onclick="toggleCheck(${i})"><div class="check-box">${done?'✓':''}</div><div><div class="check-label">${item.l}</div><div class="check-sub">${item.s}</div></div></div>`;
+  });
+  document.getElementById('check-area').innerHTML=h;
+  const done=checkState[checkTask].filter(Boolean).length;
+  document.getElementById('check-score').textContent=`${done}/${items.length}`;
+}
+
+function toggleCheck(i){checkState[checkTask][i]=!checkState[checkTask][i];renderCheck();}
+function resetCheck(){checkState[checkTask]=[];renderCheck();}
+
+renderMap();
+renderQuiz();
+renderExTabs();
+renderCheck();
+</script>
+</body>
+</html>
